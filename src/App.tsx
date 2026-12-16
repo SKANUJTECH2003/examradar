@@ -15,12 +15,11 @@ import {
 } from 'recharts'
 import { jsPDF } from 'jspdf'
 import { Toaster, toast } from 'sonner'
+import type { Question } from './types/question'
+import { extractPdf, extractImage, parseQuestions } from './services/documentProcessing'
+import { annotateRepetition, calculateTopicAnalytics, calculateUnitMarks, calculatePriorityScore } from './services/analytics'
+import { generateStudySchedule } from './services/scheduling'
 import './App.css'
-
-type Question = {
-  id: string; subject: string; year: number; unit: string; topic: string;
-  text: string; marks: number; type: string; normalized: string; repeated: number
-}
 
 const subjects = [
   'Design and Analysis of Algorithms',
@@ -69,6 +68,18 @@ const makeDataset = () => {
 }
 
 const allQuestions = makeDataset()
+
+const getUploadedQuestions = (): Question[] => {
+  try {
+    const value = JSON.parse(localStorage.getItem('examradar-uploaded-questions') || '[]')
+    return Array.isArray(value) ? value : []
+  } catch {
+    return []
+  }
+}
+
+const getActiveQuestions = (): Question[] =>
+  annotateRepetition([...getUploadedQuestions(), ...allQuestions])
 
 function Logo({ compact=false }: { compact?: boolean }) {
   return (
@@ -246,6 +257,13 @@ const navGroups = [
 
 function Shell({children}: {children:ReactNode}) {
   const navigate=useNavigate(); const location=useLocation(); const [collapsed,setCollapsed]=useState(false); const [mobile,setMobile]=useState(false)
+  useEffect(()=>{
+    const onKey=(event:KeyboardEvent)=>{
+      if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();navigate('/questions')}
+    }
+    window.addEventListener('keydown',onKey)
+    return()=>window.removeEventListener('keydown',onKey)
+  },[navigate])
   const title = String(navGroups.flatMap(g=>g.items).find(i=>i[1]===location.pathname)?.[0] || 'Workspace')
   return <div className={`app-shell ${collapsed?'collapsed':''}`}>
     <aside className={`sidebar ${mobile?'open':''}`}><div className="side-brand"><Logo compact={collapsed}/><button className="collapse-btn" onClick={()=>setCollapsed(v=>!v)}>{collapsed?<PanelLeftOpen size={17}/>:<PanelLeftClose size={17}/>}</button></div>
@@ -253,7 +271,7 @@ function Shell({children}: {children:ReactNode}) {
       <button className="profile" onClick={()=>navigate('/settings')}><div className="avatar">AK</div><div><b>Anuj Kumar</b><span>DEMO STUDENT</span></div><MoreHorizontal size={16}/></button>
     </aside>
     {mobile&&<button className="mobile-overlay" onClick={()=>setMobile(false)} aria-label="Close menu"/>}
-    <section className="workspace"><header className="topbar"><button className="mobile-menu" onClick={()=>setMobile(true)}><Menu size={20}/></button><div className="breadcrumbs"><span>Workspace</span><ChevronRight size={13}/><b>{title}</b></div><div className="top-actions"><div className="global-search"><Search size={16}/><input placeholder="Search questions..."/><kbd>⌘ K</kbd></div><button className="subject-select">DAA <ChevronDown size={14}/></button><button className="icon-btn"><Bell size={17}/><i/></button><ThemeButton/><button className="demo-badge" onClick={()=>navigate('/')}>DEMO</button></div></header><div className="workspace-content">{children}</div></section>
+    <section className="workspace"><header className="topbar"><button className="mobile-menu" onClick={()=>setMobile(true)}><Menu size={20}/></button><div className="breadcrumbs"><span>Workspace</span><ChevronRight size={13}/><b>{title}</b></div><div className="top-actions"><div className="global-search"><Search size={16}/><input placeholder="Search questions..." onKeyDown={e=>{if(e.key==='Enter'){navigate('/questions')}}}/><kbd>⌘ K</kbd></div><button className="subject-select" onClick={()=>toast.success('Subject set to Design and Analysis of Algorithms')}>DAA <ChevronDown size={14}/></button><button className="icon-btn" onClick={()=>toast('No unread notifications')} aria-label="Notifications"><Bell size={17}/><i/></button><ThemeButton/><button className="demo-badge" onClick={()=>{localStorage.removeItem('examradar-uploaded-questions');localStorage.removeItem('examradar-progress');navigate('/dashboard');toast.success('Demo state reset')}} title="Reset demo state">DEMO</button></div></header><div className="workspace-content">{children}</div></section>
   </div>
 }
 
@@ -263,16 +281,22 @@ function PageHeader({title,subtitle,children}:{title:string;subtitle?:string;chi
 
 function Dashboard() {
   const navigate=useNavigate()
-  const topicData=topicNames.map((name,i)=>({name,questions:[28,24,21,18,16,14,12,10][i],marks:[64,52,48,42,38,32,28,24][i]}))
+  const activeQuestions=getActiveQuestions()
+  const topicStats=calculateTopicAnalytics(activeQuestions)
+  const unitStats=calculateUnitMarks(activeQuestions)
+  const topicData=topicStats.slice(0,8).map((item)=>({name:item.topic,questions:item.frequency,marks:item.marks}))
+  const paperCount=new Set(activeQuestions.map(q=>q.sourcePaper||`${q.subject}-${q.year}`)).size
+  const repeatedCount=activeQuestions.filter(q=>q.repeated>1).length
+  const priorityCount=topicStats.filter(item=>calculatePriorityScore({...activeQuestions.find(q=>q.topic===item.topic)!},activeQuestions)>=75).length
   const [countReady,setCountReady]=useState(false)
   useEffect(()=>{const t=setTimeout(()=>setCountReady(true),100);return()=>clearTimeout(t)},[])
   return <><PageHeader title="Good morning, Anuj." subtitle="Here's what your exam preparation looks like."><div className="exam-countdown"><CalendarDays size={16}/><div><span>Exam in</span><b>12 days</b></div></div><button className="primary-btn" onClick={()=>navigate('/analyze')}><Radar size={16}/> Analyze papers</button></PageHeader>
     <div className="kpi-grid">
       {[
-        {label:'Papers analyzed',value:'12',context:'+4 this month',Icon:FolderOpen,color:'cyan'},
-        {label:'Questions extracted',value:'248',context:'91 repeated groups',Icon:FileText,color:'violet'},
-        {label:'Repeated groups',value:'91',context:'Across 5 years',Icon:Flame,color:'rose'},
-        {label:'High-priority topics',value:'8',context:'Score above 75',Icon:Target,color:'green'},
+        {label:'Papers / sources',value:String(paperCount),context:'Including current data',Icon:FolderOpen,color:'cyan'},
+        {label:'Questions extracted',value:String(activeQuestions.length),context:`${repeatedCount} repeated records`,Icon:FileText,color:'violet'},
+        {label:'Repeated groups',value:String(repeatedCount),context:'Across loaded records',Icon:Flame,color:'rose'},
+        {label:'High-priority topics',value:String(priorityCount),context:'Score above 75',Icon:Target,color:'green'},
       ].map(({label,value,context,Icon,color},i)=>{
         const I=Icon
         return <motion.div className="kpi-card" key={label} initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:i*.06}}><div className={`kpi-icon ${color}`}><I size={18}/></div><div><span>{label}</span><strong>{countReady?value:'0'}</strong><small>{context}</small></div><svg className="spark" viewBox="0 0 70 28"><polyline points={i===0?'2,22 12,18 22,20 32,12 42,15 52,7 68,9':i===1?'2,20 12,16 22,21 32,10 42,13 52,6 68,8':i===2?'2,21 12,20 22,14 32,17 42,8 52,11 68,5':'2,24 12,19 22,20 32,14 42,10 52,12 68,4'}/></svg></motion.div>
@@ -280,12 +304,12 @@ function Dashboard() {
     </div>
     <div className="dashboard-primary">
       <section className="panel topic-panel"><div className="panel-title"><div><span>Topic frequency</span><small>Historical appearances across PYQs</small></div><button><MoreHorizontal size={17}/></button></div><ResponsiveContainer width="100%" height={280}><BarChart layout="vertical" data={topicData} margin={{left:8,right:20}}><CartesianGrid horizontal={false} stroke="var(--chart-grid)"/><XAxis type="number" axisLine={false} tickLine={false} tick={{fill:'var(--text-muted)',fontSize:11}}/><YAxis type="category" dataKey="name" width={126} axisLine={false} tickLine={false} tick={{fill:'var(--text-secondary)',fontSize:12}}/><Tooltip contentStyle={{background:'var(--surface)',border:'1px solid var(--border)',borderRadius:8,color:'var(--text)'}} cursor={{fill:'rgba(124,92,252,.06)'}}/><Bar dataKey="questions" radius={[0,6,6,0]} barSize={13}>{topicData.map((_,i)=><Cell key={i} fill={i===0?'#9275ff':i<3?'#7c5cfc':i<6?'#5a55a5':'#34384f'}/>)}</Bar></BarChart></ResponsiveContainer></section>
-      <section className="panel donut-panel"><div className="panel-title"><div><span>Marks weightage</span><small>Unit-wise contribution</small></div><button><MoreHorizontal size={17}/></button></div><div className="dashboard-donut"><ResponsiveContainer width="100%" height={220}><PieChart><Pie data={[{name:'Unit IV',value:28},{name:'Unit II',value:22},{name:'Unit III',value:18},{name:'Unit V',value:16},{name:'Unit I',value:11}]} dataKey="value" innerRadius={63} outerRadius={86} stroke="none">{['#9275ff','#735bf2','#4d73cf','#34d3cf','#30374f'].map((c,i)=><Cell key={i} fill={c}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer><div className="donut-center"><strong>280</strong><span>Total marks</span></div></div><div className="unit-list">{['Unit IV','Unit II','Unit III','Unit V','Unit I'].map((u,i)=><div key={u}><i style={{background:['#9275ff','#735bf2','#4d73cf','#34d3cf','#30374f'][i]}}/><span>{u}</span><b>{[28,22,18,16,11][i]}%</b></div>)}</div></section>
+      <section className="panel donut-panel"><div className="panel-title"><div><span>Marks weightage</span><small>Unit-wise contribution</small></div><button><MoreHorizontal size={17}/></button></div><div className="dashboard-donut"><ResponsiveContainer width="100%" height={220}><PieChart><Pie data={unitStats.map(item=>({name:item.unit,value:item.marks}))} dataKey="value" innerRadius={63} outerRadius={86} stroke="none">{unitStats.map((_,i)=><Cell key={i} fill={['#9275ff','#735bf2','#4d73cf','#34d3cf','#30374f'][i%5]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer><div className="donut-center"><strong>{unitStats.reduce((sum,item)=>sum+item.marks,0)}</strong><span>Total marks</span></div></div><div className="unit-list">{unitStats.map((item,i)=><div key={item.unit}><i style={{background:['#9275ff','#735bf2','#4d73cf','#34d3cf','#30374f'][i%5]}}/><span>{item.unit}</span><b>{item.percentage}%</b></div>)}</div></section>
     </div>
     <div className="dashboard-secondary">
-      <section className="panel heat-panel"><div className="panel-title"><div><span>Repeated question heatmap</span><small>Topic occurrences by year</small></div><button onClick={()=>navigate('/analytics')}>View all <ArrowRight size={13}/></button></div><div className="dashboard-heat">{[2021,2022,2023,2024,2025].map(y=><b key={y}>{y}</b>)}{topicNames.slice(0,5).map((q,r)=><div className="heat-row-wrap" key={q}><span>{q}</span>{[0,1,2,3,4].map(c=><i key={c} className={`h${(r+c*2)%5}`} title={`${q}: ${((r+c*2)%5)} appearances`}/>)}</div>)}</div></section>
+      <section className="panel heat-panel"><div className="panel-title"><div><span>Repeated question heatmap</span><small>Topic occurrences by year</small></div><button onClick={()=>navigate('/analytics')}>View all <ArrowRight size={13}/></button></div><div className="dashboard-heat">{[2021,2022,2023,2024,2025].map(y=><b key={y}>{y}</b>)}{topicStats.slice(0,5).map((topic)=>{const years=[2021,2022,2023,2024,2025];return <div className="heat-row-wrap" key={topic.topic}><span>{topic.topic}</span>{years.map(year=>{const count=activeQuestions.filter(q=>q.topic===topic.topic&&q.year===year).length;return <i key={year} className={`h${Math.min(4,count)}`} title={`${topic.topic}, ${year}: ${count} appearances`}/>})}</div>})}</div></section>
       <section className="panel sprint-panel"><div className="panel-title"><div><span>Study sprint</span><small>Next 7 days</small></div><button onClick={()=>navigate('/planner')}>Open <ArrowRight size={13}/></button></div><div className="progress-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle cx="50" cy="50" r="42" pathLength="100" strokeDasharray="68 100"/></svg><div><strong>68%</strong><span>completed</span></div></div><div className="next-session"><Clock3 size={16}/><div><span>Next session</span><b>Dynamic Programming</b></div><em>45 min</em></div></section>
-      <section className="panel priority-panel"><div className="panel-title"><div><span>Top priorities</span><small>Calculated study score</small></div></div>{[['Dynamic Programming',92,'Unit IV'],['Greedy Algorithms',87,'Unit III'],['Divide & Conquer',81,'Unit II']].map((x,i)=><button key={x[0] as string} onClick={()=>navigate('/questions')}><span>{i+1}</span><div><b>{x[0] as string}</b><small>{x[2] as string}</small></div><em>{x[1]}<small>/100</small></em></button>)}</section>
+      <section className="panel priority-panel"><div className="panel-title"><div><span>Top priorities</span><small>Calculated study score</small></div></div>{topicStats.slice(0,3).map((topic,i)=>{const sample=activeQuestions.find(q=>q.topic===topic.topic)!;const score=calculatePriorityScore(sample,activeQuestions);return <button key={topic.topic} onClick={()=>navigate('/questions')}><span>{i+1}</span><div><b>{topic.topic}</b><small>{sample?.unit||'General'}</small></div><em>{score}<small>/100</small></em></button>})}</section>
     </div>
   </>
 }
@@ -294,7 +318,37 @@ function Papers() {
   const navigate=useNavigate()
   const [view,setView]=useState<'grid'|'list'>('grid'); const [files,setFiles]=useState(['DAA_EndSem_2025.pdf','DAA_MidSem_2024.pdf','DAA_EndSem_2023.pdf'])
   const [processing,setProcessing]=useState(false)
-  const addFiles=(list:FileList|null)=>{if(!list)return; setProcessing(true); setTimeout(()=>{setFiles(v=>[...v,...Array.from(list).map(f=>f.name)]);setProcessing(false);toast.success(`${list.length} file(s) added`)},900)}
+  const addFiles=async (list:FileList|null)=>{
+    if(!list)return
+    setProcessing(true)
+    const uploaded: Question[]=[]
+    const names:string[]=[]
+    for (const file of Array.from(list)) {
+      const isPdf=file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')
+      const isImage=/^image\/(jpeg|png|jpg)/.test(file.type)||/\.(jpg|jpeg|png)$/i.test(file.name)
+      if(!isPdf&&!isImage){toast.error(`${file.name}: unsupported file type`);continue}
+      if(file.size>20*1024*1024){toast.error(`${file.name}: file exceeds 20 MB`);continue}
+      try{
+        const extracted=isPdf?await extractPdf(file):await extractImage(file)
+        if(!extracted.text.trim()){toast.error(`${file.name}: no readable text found. Manual extraction remains available.`);continue}
+        const yearMatch=file.name.match(/20\d{2}/)
+        const parsed=parseQuestions(extracted.text,subjects[0],file.name,yearMatch?Number(yearMatch[0]):new Date().getFullYear())
+        uploaded.push(...parsed)
+        names.push(file.name)
+        toast.success(`${file.name}: extracted by ${extracted.method==='ocr'?'Tesseract OCR':'PDF text'}`)
+      }catch(error){
+        console.error('Document extraction failed',error)
+        toast.error(`${file.name}: extraction failed. Review manual text input.`)
+      }
+    }
+    if(uploaded.length){
+      const existing=getUploadedQuestions()
+      const combined=annotateRepetition([...existing,...uploaded])
+      localStorage.setItem('examradar-uploaded-questions',JSON.stringify(combined))
+    }
+    if(names.length)setFiles(v=>[...v,...names])
+    setProcessing(false)
+  }
   return <><PageHeader title="My Question Papers" subtitle="Upload, preview, and manage previous year papers."><button className="secondary-btn" onClick={()=>{setFiles(['DAA_Sample_2025.pdf','DAA_Sample_2024.pdf','DAA_Sample_2023.pdf','DAA_Sample_2022.pdf','DAA_Sample_2021.pdf']);toast.success('Sample papers loaded')}}><Sparkles size={16}/> Load sample PYQs</button><button className="primary-btn" onClick={()=>navigate('/analyze')}><Radar size={16}/> Analyze</button></PageHeader>
     <label className="upload-zone" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();addFiles(e.dataTransfer.files)}}><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" onChange={e=>addFiles(e.target.files)}/><div className="upload-icon"><UploadCloud size={24}/></div><div><b>Drop PDF or image files here</b><span>PDF, JPG, JPEG or PNG · up to 20 MB</span></div><button type="button" onClick={()=>document.querySelector<HTMLInputElement>('.upload-zone input')?.click()}>Browse files</button></label>
     {processing&&<div className="processing-bar"><span/><b>Validating documents…</b></div>}
@@ -360,7 +414,7 @@ function GripIcon(){return <span className="grip">••<br/>••</span>}
 function Analyze() {
   const navigate=useNavigate(); const [running,setRunning]=useState(true); const [stage,setStage]=useState(0)
   const stages=['Reading documents','Extracting questions','Identifying marks','Normalizing question text','Mapping syllabus topics','Detecting repeated patterns','Calculating topic frequency','Calculating marks weightage','Ranking study priorities','Preparing intelligence report']
-  useEffect(()=>{if(!running)return;const t=setInterval(()=>setStage(s=>{if(s>=stages.length-1){clearInterval(t);setTimeout(()=>setRunning(false),700);return s}return s+1}),650);return()=>clearInterval(t)},[running])
+  useEffect(()=>{if(!running)return;const t=setInterval(()=>setStage(s=>{if(s>=stages.length-1){clearInterval(t);setTimeout(()=>setRunning(false),700);return s}return s+1}),650);return()=>clearInterval(t)},[running,stages.length])
   const percent=running?Math.min(100,Math.round((stage+1)/stages.length*100)):100
   return <div className="analysis-page">
     <div className="analysis-grid"/>
@@ -393,21 +447,31 @@ function Analyze() {
 
 function Analytics() {
   const [year,setYear]=useState('All years'); const [unit,setUnit]=useState('All units')
-  const data=topicNames.map((name,i)=>({name,frequency:[28,24,21,18,16,14,12,10][i],marks:[64,52,48,42,38,32,28,24][i],count:[18,15,13,11,9,8,7,6][i]}))
+  const [marksFilter,setMarksFilter]=useState('Any marks')
+  const activeQuestions=getActiveQuestions()
+  const filteredQuestions=activeQuestions.filter(q=>
+    (year==='All years'||q.year===Number(year)) &&
+    (unit==='All units'||q.unit===unit) &&
+    (marksFilter==='Any marks'||(marksFilter==='5 marks'?q.marks===5:q.marks>=8&&q.marks<=10))
+  )
+  const topicStats=calculateTopicAnalytics(filteredQuestions)
+  const unitStats=calculateUnitMarks(filteredQuestions)
+  const data=topicStats.map(item=>({name:item.topic,frequency:item.frequency,marks:item.marks,count:item.count}))
   const [selected,setSelected]=useState<number|null>(null)
   return <><PageHeader title="Exam Intelligence" subtitle="Historical patterns derived from illustrative sample data."><button className="secondary-btn" onClick={()=>{const doc=new jsPDF();doc.text('ExamRadar — Exam Intelligence Report',14,20);doc.text('DAA illustrative dataset: 248 questions across 2021–2025',14,30);doc.save('examradar-intelligence.pdf');toast.success('Report exported')}}><Download size={16}/> Export report</button></PageHeader>
-    <div className="filter-bar"><label>Subject<select><option>{subjects[0]}</option></select></label><label>Year<select value={year} onChange={e=>setYear(e.target.value)}><option>All years</option>{[2025,2024,2023,2022,2021].map(y=><option key={y}>{y}</option>)}</select></label><label>Unit<select value={unit} onChange={e=>setUnit(e.target.value)}><option>All units</option>{['Unit I','Unit II','Unit III','Unit IV','Unit V'].map(u=><option key={u}>{u}</option>)}</select></label><label>Marks<select><option>Any marks</option><option>5 marks</option><option>8–10 marks</option></select></label><button className="reset-btn" onClick={()=>{setYear('All years');setUnit('All units')}}>Reset filters</button></div>
+    <div className="filter-bar"><label>Subject<select><option>{subjects[0]}</option></select></label><label>Year<select value={year} onChange={e=>setYear(e.target.value)}><option>All years</option>{[2025,2024,2023,2022,2021].map(y=><option key={y}>{y}</option>)}</select></label><label>Unit<select value={unit} onChange={e=>setUnit(e.target.value)}><option>All units</option>{['Unit I','Unit II','Unit III','Unit IV','Unit V'].map(u=><option key={u}>{u}</option>)}</select></label><label>Marks<select value={marksFilter} onChange={e=>setMarksFilter(e.target.value)}><option>Any marks</option><option>5 marks</option><option>8–10 marks</option></select></label><button className="reset-btn" onClick={()=>{setYear('All years');setUnit('All units');setMarksFilter('Any marks')}}>Reset filters</button></div>
     <div className="analytics-grid"><section className="panel analytics-bar"><div className="panel-title"><div><span>Topic frequency</span><small>Appearances · marks · years</small></div></div><ResponsiveContainer width="100%" height={300}><BarChart layout="vertical" data={data} margin={{left:10,right:20}}><CartesianGrid horizontal={false} stroke="var(--chart-grid)"/><XAxis type="number" hide/><YAxis type="category" dataKey="name" width={135} axisLine={false} tickLine={false} tick={{fill:'var(--text-secondary)',fontSize:12}}/><Tooltip contentStyle={{background:'var(--surface)',border:'1px solid var(--border)',borderRadius:8}}/><Bar dataKey="frequency" radius={[0,6,6,0]} barSize={16} onClick={(_,i)=>setSelected(i)}>{data.map((_,i)=><Cell key={i} fill={i===0?'#9275ff':'#6754b5'} cursor="pointer"/>)}</Bar></BarChart></ResponsiveContainer></section>
-      <section className="panel marks-table"><div className="panel-title"><div><span>Marks weightage</span><small>Historical contribution</small></div></div><div className="analytics-donut"><ResponsiveContainer width="100%" height={170}><PieChart><Pie data={[{value:28},{value:22},{value:18},{value:16},{value:11}]} innerRadius={50} outerRadius={72} dataKey="value" stroke="none">{['#9275ff','#735bf2','#4d73cf','#34d3cf','#30374f'].map((c,i)=><Cell key={i} fill={c}/>)}</Pie></PieChart></ResponsiveContainer><strong>280</strong></div><div className="weight-table">{['Unit IV','Unit II','Unit III','Unit V','Unit I'].map((u,i)=><div key={u}><i style={{background:['#9275ff','#735bf2','#4d73cf','#34d3cf','#30374f'][i]}}/><span>{u}</span><b>{[28,22,18,16,11][i]}%</b><em>{[78,62,50,44,31][i]} marks</em></div>)}</div></section>
+      <section className="panel marks-table"><div className="panel-title"><div><span>Marks weightage</span><small>Historical contribution</small></div></div><div className="analytics-donut"><ResponsiveContainer width="100%" height={170}><PieChart><Pie data={unitStats.map(item=>({name:item.unit,value:item.marks}))} innerRadius={50} outerRadius={72} dataKey="value" stroke="none">{unitStats.map((_,i)=><Cell key={i} fill={['#9275ff','#735bf2','#4d73cf','#34d3cf','#30374f'][i%5]}/>)}</Pie></PieChart></ResponsiveContainer><strong>{unitStats.reduce((sum,item)=>sum+item.marks,0)}</strong></div><div className="weight-table">{unitStats.map((item,i)=><div key={item.unit}><i style={{background:['#9275ff','#735bf2','#4d73cf','#34d3cf','#30374f'][i%5]}}/><span>{item.unit}</span><b>{item.percentage}%</b><em>{item.marks} marks</em></div>)}</div></section>
     </div>
-    <section className="panel full-heat"><div className="panel-title"><div><span>Repeated question heatmap</span><small>Normalized topic groups by academic year</small></div><div className="heat-legend"><span>Low</span><i/><i/><i/><i/><span>High</span></div></div><div className="analytics-heat"><div className="heat-head"><span>Topic</span>{[2021,2022,2023,2024,2025].map(y=><b key={y}>{y}</b>)}</div>{topicNames.map((q,r)=><div className="heat-row-full" key={q}><span>{q}</span>{[0,1,2,3,4].map(c=><button key={c} className={`h${(r+c*2)%5}`} onClick={()=>setSelected(r)} title={`${q}, ${2021+c}: ${(r+c*2)%5} appearances`}/>)}</div>)}</div></section>
-    {selected!==null&&<motion.aside className="topic-drawer" initial={{x:360}} animate={{x:0}}><div className="drawer-head"><div><span>TOPIC DETAIL</span><h3>{data[selected]?.name}</h3></div><button onClick={()=>setSelected(null)}><X size={18}/></button></div><div className="drawer-score"><Target size={19}/><div><span>Study priority</span><b>{92-selected*4}/100</b></div></div><div className="drawer-stat"><span>Appearances</span><b>{data[selected]?.frequency}</b></div><div className="drawer-stat"><span>Historical marks</span><b>{data[selected]?.marks}</b></div><div className="drawer-questions"><b>Source questions</b><p>{daaQuestions[selected]?.text || 'Discuss this topic with a worked example and derive the relevant complexity.'}</p></div></motion.aside>}
+    <section className="panel full-heat"><div className="panel-title"><div><span>Repeated question heatmap</span><small>Normalized topic groups by academic year · illustrative + uploaded records</small></div><div className="heat-legend"><span>Low</span><i/><i/><i/><i/><span>High</span></div></div><div className="analytics-heat"><div className="heat-head"><span>Topic</span>{[2021,2022,2023,2024,2025].map(y=><b key={y}>{y}</b>)}</div>{topicStats.map((item,r)=><div className="heat-row-full" key={item.topic}><span>{item.topic}</span>{[2021,2022,2023,2024,2025].map(year=>{const count=filteredQuestions.filter(q=>q.topic===item.topic&&q.year===year).length;return <button key={year} className={`h${Math.min(4,count)}`} onClick={()=>setSelected(r)} title={`${item.topic}, ${year}: ${count} appearances`}/>})}</div>)}</div></section>
+    {selected!==null&&<motion.aside className="topic-drawer" initial={{x:360}} animate={{x:0}}><div className="drawer-head"><div><span>TOPIC DETAIL</span><h3>{data[selected]?.name}</h3></div><button onClick={()=>setSelected(null)}><X size={18}/></button></div><div className="drawer-score"><Target size={19}/><div><span>Study priority</span><b>{data[selected]&&filteredQuestions.length?(calculatePriorityScore(filteredQuestions.find(q=>q.topic===data[selected].name),filteredQuestions)):0}/100</b></div></div><div className="drawer-stat"><span>Appearances</span><b>{data[selected]?.frequency}</b></div><div className="drawer-stat"><span>Historical marks</span><b>{data[selected]?.marks}</b></div><div className="drawer-questions"><b>Source questions</b><p>{filteredQuestions.find(q=>q.topic===data[selected]?.name)?.text || 'No source question matches the active filters.'}</p></div></motion.aside>}
   </>
 }
 
 function Questions() {
   const [search,setSearch]=useState(''); const [bookmarks,setBookmarks]=useState<string[]>([]); const [selected,setSelected]=useState<Question|null>(null); const [repeated,setRepeated]=useState(false); const [sort,setSort]=useState('Priority')
-  const filtered=[...allQuestions].filter(q=>(!search||q.text.toLowerCase().includes(search.toLowerCase())||q.topic.toLowerCase().includes(search.toLowerCase()))&&(!repeated||q.repeated>=3)).sort((a,b)=>sort==='Marks'?b.marks-a.marks:sort==='Recent year'?b.year-a.year:b.repeated-a.repeated)
+  const activeQuestions=getActiveQuestions()
+  const filtered=[...activeQuestions].filter(q=>(!search||q.text.toLowerCase().includes(search.toLowerCase())||q.topic.toLowerCase().includes(search.toLowerCase()))&&(!repeated||q.repeated>=3)).sort((a,b)=>sort==='Marks'?b.marks-a.marks:sort==='Recent year'?b.year-a.year:b.repeated-a.repeated)
   return <><PageHeader title="Question Explorer" subtitle="Search, compare, and add questions to your preparation plan."><button className="secondary-btn" onClick={()=>setRepeated(v=>!v)}><Flame size={16}/> {repeated?'Show all':'Repeated only'}</button></PageHeader>
     <div className="question-toolbar"><div className="question-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search questions, topics, or concepts..."/><kbd>⌘ F</kbd></div><label className="sort-control"><span>Sort</span><select value={sort} onChange={e=>setSort(e.target.value)}><option>Priority</option><option>Recent year</option><option>Marks</option></select></label><button className="icon-btn" aria-label="List view"><List size={16}/></button></div>
     <div className="question-layout"><section className="question-list">{filtered.length===0?<div className="question-empty"><Search size={24}/><b>No matching questions</b><span>Try another topic or clear the repeated-only filter.</span></div>:filtered.map(q=><article className="question-card" key={q.id} onClick={()=>setSelected(q)}>
@@ -415,21 +479,24 @@ function Questions() {
       <h3>{q.text}</h3>
       <div className="question-meta"><span>{q.unit}</span><span>{q.topic}</span>{q.repeated>=3&&<b><Flame size={12}/> {q.repeated} appearances</b>}<em>Priority {Math.min(98,72+q.repeated*4)}</em></div>
     </article>)}</section><aside className="question-summary"><div className="summary-ring"><strong>{filtered.length}</strong><span>Questions</span></div><div><span>Repeated</span><b>{filtered.filter(q=>q.repeated>=3).length}</b></div><div><span>Total marks</span><b>{filtered.reduce((n,q)=>n+q.marks,0)}</b></div><div><span>Bookmarked</span><b>{bookmarks.length}</b></div></aside></div>
-    <AnimatePresence>{selected&&<><motion.button className="drawer-overlay" onClick={()=>setSelected(null)} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}/><motion.aside className="question-drawer" initial={{x:420}} animate={{x:0}} exit={{x:420}}><div className="drawer-head"><div><span>{selected.id}</span><h3>{selected.topic}</h3></div><button onClick={()=>setSelected(null)}><X size={18}/></button></div><div className="drawer-tags"><span>{selected.year}</span><span>{selected.marks} marks</span><span>{selected.unit}</span></div><div className="original-question"><span>ORIGINAL QUESTION</span><p>{selected.text}</p></div><div className="similar"><span>HISTORICAL MATCHES</span>{daaQuestions.filter(q=>q.normalized===selected.normalized&&q.id!==selected.id).slice(0,3).map(q=><div key={q.id}><b>{q.year}</b><p>{q.text}</p></div>)}{selected.repeated>1&&<small>Similarity is heuristic-based and may include rephrased questions.</small>}</div><div className="drawer-actions"><button className="primary-btn" onClick={()=>{setBookmarks(v=>v.includes(selected.id)?v:v.concat(selected.id));toast.success('Added to bookmarks')}}><Bookmark size={15}/> Bookmark</button><button className="secondary-btn" onClick={()=>toast.success('Added to revision studio')}><Plus size={15}/> Add to cheat sheet</button></div></motion.aside></>}</AnimatePresence>
+    <AnimatePresence>{selected&&<><motion.button className="drawer-overlay" onClick={()=>setSelected(null)} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}/><motion.aside className="question-drawer" initial={{x:420}} animate={{x:0}} exit={{x:420}}><div className="drawer-head"><div><span>{selected.id}</span><h3>{selected.topic}</h3></div><button onClick={()=>setSelected(null)}><X size={18}/></button></div><div className="drawer-tags"><span>{selected.year}</span><span>{selected.marks} marks</span><span>{selected.unit}</span></div><div className="original-question"><span>ORIGINAL QUESTION</span><p>{selected.text}</p></div><div className="similar"><span>HISTORICAL MATCHES</span>{activeQuestions.filter(q=>q.normalized===selected.normalized&&q.id!==selected.id).slice(0,3).map(q=><div key={q.id}><b>{q.year}</b><p>{q.text}</p></div>)}{selected.repeated>1&&<small>Similarity is heuristic-based and may include rephrased questions.</small>}</div><div className="drawer-actions"><button className="primary-btn" onClick={()=>{setBookmarks(v=>v.includes(selected.id)?v:v.concat(selected.id));toast.success('Added to bookmarks')}}><Bookmark size={15}/> Bookmark</button><button className="secondary-btn" onClick={()=>toast.success('Added to revision studio')}><Plus size={15}/> Add to cheat sheet</button></div></motion.aside></>}</AnimatePresence>
   </>
 }
 
 function Planner() {
   const [timer,setTimer]=useState(()=>Number(localStorage.getItem('examradar-timer')||45*60)); const [running,setRunning]=useState(false); const [completed,setCompleted]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('examradar-progress')||'["Topic scan"]')}catch{return ['Topic scan']}})
+  const [preset,setPreset]=useState('7-Day Preparation')
   useEffect(()=>{localStorage.setItem('examradar-timer',String(timer))},[timer])
   useEffect(()=>{localStorage.setItem('examradar-progress',JSON.stringify(completed))},[completed])
   useEffect(()=>{if(!running)return;const t=setInterval(()=>setTimer(v=>v>0?v-1:0),1000);return()=>clearInterval(t)},[running])
   const mins=Math.floor(timer/60).toString().padStart(2,'0'); const secs=(timer%60).toString().padStart(2,'0')
   const tasks=['Dynamic Programming','Greedy Algorithms','Divide & Conquer','Graph Algorithms','Backtracking']
+  const presetMinutes = preset==='24-Hour Exam'?24*60:preset==='3-Day Sprint'?18*60:preset==='Custom plan'?8*60:7*4*60
+  const schedule=generateStudySchedule(tasks.map((name,i)=>({name,priority:100-i*8,estimatedMinutes:45})),presetMinutes,45,10)
   const toggle=(t:string)=>setCompleted(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])
   return <><PageHeader title="Smart Sprint Planner" subtitle="A practical schedule built around your exam date and priorities."><button className="secondary-btn" onClick={()=>toast.success('Plan regenerated')}><Sparkles size={16}/> Regenerate</button><button className="primary-btn" onClick={()=>{const doc=new jsPDF();doc.text('ExamRadar — 7 Day Study Sprint',14,20);tasks.forEach((t,i)=>doc.text(`${i+1}. ${t} — 45 min`,14,35+i*10));doc.save('examradar-sprint.pdf');toast.success('Sprint plan downloaded')}}><Download size={16}/> Download plan</button></PageHeader>
-    <div className="preset-row"><button className="active"><Zap size={15}/><b>7-Day Preparation</b><span>Balanced</span></button><button><Clock3 size={15}/><b>3-Day Sprint</b><span>18 hours</span></button><button><Flame size={15}/><b>24-Hour Exam</b><span>Emergency</span></button><button><Plus size={15}/><b>Custom plan</b><span>Configure</span></button></div>
-    <div className="planner-layout"><section className="panel timeline-panel"><div className="panel-title"><div><span>Today · Dec 16</span><small>4 study sessions planned</small></div><button>Today <ChevronDown size={13}/></button></div><div className="timeline">{['09:00','11:00','13:30','15:30','17:30'].map((time,i)=><div className="timeline-row" key={time}><b>{time}</b><div className={i===0?'session violet':i===3?'session break':'session'}>{i===3?<><CoffeeIcon/><div><strong>Recovery break</strong><span>20 minutes</span></div></>:<><span>{['DP','GA','DC','—','BT'][i]}</span><div><strong>{i===4?'Graph Algorithms & review':tasks[i]}</strong><span>{i===1?'High priority':'Priority session'} · {i===2?'60':'45'} min</span></div><button onClick={()=>toggle(tasks[i])}>{completed.includes(tasks[i])?<Check size={14}/>:<ChevronRight size={14}/>}</button></>}</div></div>)}</div></section>
+    <div className="preset-row"><button className={preset==='7-Day Preparation'?'active':''} onClick={()=>setPreset('7-Day Preparation')}><Zap size={15}/><b>7-Day Preparation</b><span>Balanced</span></button><button className={preset==='3-Day Sprint'?'active':''} onClick={()=>setPreset('3-Day Sprint')}><Clock3 size={15}/><b>3-Day Sprint</b><span>18 hours</span></button><button className={preset==='24-Hour Exam'?'active':''} onClick={()=>setPreset('24-Hour Exam')}><Flame size={15}/><b>24-Hour Exam</b><span>Emergency</span></button><button className={preset==='Custom plan'?'active':''} onClick={()=>setPreset('Custom plan')}><Plus size={15}/><b>Custom plan</b><span>Configure</span></button></div>
+    <div className="planner-layout"><section className="panel timeline-panel"><div className="panel-title"><div><span>{preset}</span><small>{schedule.length} priority sessions planned</small></div><button>Today <ChevronDown size={13}/></button></div><div className="timeline">{schedule.slice(0,5).map((session,i)=><div className="timeline-row" key={`${session.topic}-${i}`}><b>{['09:00','11:00','13:30','15:30','17:30'][i]}</b><div className={i===0?'session violet':i===3?'session break':'session'}>{i===3?<><CoffeeIcon/><div><strong>Recovery break</strong><span>{session.breakMinutes} minutes</span></div></>:<><span>{session.topic.split(' ').map(word=>word[0]).join('').slice(0,3)}</span><div><strong>{session.topic}</strong><span>{session.priority>=92?'High priority':'Priority session'} · {session.minutes} min</span></div><button onClick={()=>toggle(session.topic)}>{completed.includes(session.topic)?<Check size={14}/>:<ChevronRight size={14}/>}</button></>}</div></div>)}</div></section>
     <aside className="planner-side"><section className="panel focus-card"><div className="panel-title"><div><span>Focus timer</span><small>{running?'Session in progress':'Ready to begin'}</small></div><button className="timer-reset" onClick={()=>{setRunning(false);setTimer(45*60)}}>Reset</button></div><div className="timer-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" pathLength="100" strokeDasharray={`${timer/2700*100} 100`}/></svg><strong>{mins}:{secs}</strong></div><button className="primary-btn full" onClick={()=>setRunning(v=>!v)}>{running?<><span className="pause-bars"/> Pause</>:timer<45*60?<><Play size={15} fill="currentColor"/> Resume</>:<><Play size={15} fill="currentColor"/> Start focus</>}</button></section><section className="panel checklist"><div className="panel-title"><div><span>Topic checklist</span><small>{completed.length}/{tasks.length+1} complete</small></div></div>{['Topic scan',...tasks].map(t=><button key={t} onClick={()=>toggle(t)} className={completed.includes(t)?'done':''}><span>{completed.includes(t)&&<Check size={12}/>}</span><b>{t}</b></button>)}</section></aside></div>
   </>
 }
