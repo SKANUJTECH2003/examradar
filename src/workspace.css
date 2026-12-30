@@ -1,0 +1,348 @@
+.workspace,
+.workspace-content,
+.er * {
+  min-width: 0;
+}
+.er {
+  max-width: 1180px;
+  margin: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-size: 15px;
+}
+.er.access {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: radial-gradient(ellipse at 50% 20%, #8361fe26, transparent 65%);
+  max-width: none;
+}
+.access .box {
+  width: min(100%, 460px);
+  padding: clamp(20px, 5vw, 40px);
+}
+.er .box,
+.er .spot,
+.er dialog {
+  padding: clamp(16px, 2vw, 26px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text);
+}
+.er .spot {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(125deg, #231c4e, #2c2567 58%, #153348);
+  padding: clamp(24px, 4vw, 48px);
+  color: white;
+}
+.er .spot:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    repeating-radial-gradient(
+      circle at 86% 55%,
+      transparent 0 27px,
+      #a0e9ff2e 28px,
+      transparent 29px 49px
+    ),
+    radial-gradient(circle at 86% 55%, #55ede44f, transparent 27%);
+}
+.er .spot :is(p, small, a) {
+  color: #e0dcff;
+}
+.er .spot h2 {
+  font-size: clamp(25px, 3vw, 42px);
+  max-width: 680px;
+}
+.er h1,
+.er h2,
+.er p {
+  margin: 0;
+}
+.er h1,
+.er h2 {
+  font-family: "Space Grotesk", system-ui;
+  letter-spacing: -0.035em;
+  line-height: 1.19;
+}
+.er h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  margin-top: 6px;
+}
+.er h2 {
+  font-size: 21px;
+}
+.er p,
+.er small,
+.er label {
+  color: var(--text-secondary);
+}
+.er small {
+  font-size: 13px;
+}
+.er .row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.er.stack,
+.er .stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.er [hidden] {
+  display: none;
+}
+.er .duo,
+.er .tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.er .tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+}
+.tiles h2 {
+  font-size: 32px;
+  margin-top: 8px;
+}
+.er
+  :is(
+    input:not([type="checkbox"]),
+    select,
+    textarea,
+    button:not(.primary-btn)
+  ) {
+  padding: 10px 14px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  max-width: 100%;
+}
+.er label {
+  font-size: 14px;
+  font-weight: 500;
+}
+.er label input:not([type="checkbox"]),
+.er textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.er textarea {
+  resize: vertical;
+}
+.er input[type="checkbox"] {
+  accent-color: #896aff;
+  inline-size: 17px;
+  block-size: 17px;
+  vertical-align: middle;
+}
+.er button,
+.er a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: 0.2s;
+}
+.er a:not(.primary-btn) {
+  color: var(--violet-2);
+}
+.er .spot a:not(.primary-btn) {
+  color: white;
+}
+.er a:hover {
+  text-decoration: underline;
+}
+.er button:hover {
+  border-color: #9378ff;
+  filter: brightness(1.12);
+}
+.er button.danger {
+  color: var(--rose);
+}
+.er .drop {
+  background: #9072ff09;
+  border: 1px dashed #906eff88;
+  padding: 22px;
+  border-radius: 14px;
+}
+.er .entry {
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+}
+.er .entry label {
+  flex: 1 1 140px;
+}
+.er meter {
+  display: block;
+  width: 100%;
+  height: 17px;
+  margin: 6px 0;
+  accent-color: #9472ff;
+}
+.er meter::-webkit-meter-bar {
+  background: var(--surface-2);
+  border: none;
+}
+.er meter::-webkit-meter-optimum-value {
+  background: linear-gradient(90deg, #8158f9, #ae94ff);
+  border-radius: 6px;
+}
+.er .duo section + section meter::-webkit-meter-optimum-value {
+  background: #29b6ae;
+}
+.er dialog {
+  width: min(90vw, 900px);
+}
+.er dialog::backdrop {
+  background: #000a;
+}
+.er dialog img,
+.er iframe {
+  display: block;
+  width: 100%;
+  height: 72vh;
+  object-fit: contain;
+  border: 0;
+}
+@media (max-width: 950px) {
+  .er .tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+  .er .duo {
+    grid-template-columns: 1fr;
+  }
+  .er .tiles,
+  .er .duo {
+    gap: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .app-shell,
+  .app-shell.collapsed {
+    display: block;
+  }
+  .er .row {
+    gap: 9px;
+  }
+  .er .row > label {
+    flex: 1 1 145px;
+  }
+  .er .tiles .box {
+    padding: 13px;
+  }
+  .er input,
+  .er textarea,
+  .er select {
+    font-size: 16px;
+  }
+  .workspace-content {
+    padding-bottom: 64px;
+  }
+}
+@media print {
+  .sidebar,
+  .topbar,
+  .no-print,
+  .er button,
+  .er a.primary-btn {
+    display: none !important;
+  }
+  html,
+  body,
+  #root,
+  .app-shell,
+  .workspace,
+  .workspace-content,
+  .er,
+  .er * {
+    background: white !important;
+    color: black !important;
+    overflow: visible !important;
+    height: auto;
+    box-shadow: none !important;
+  }
+  .app-shell,
+  .workspace,
+  .er.stack,
+  .er .duo {
+    display: block !important;
+  }
+  .er article,
+  .er .tiles {
+    break-inside: avoid;
+  }
+  .er .box {
+    margin: 12px 0;
+    border: 1px solid #ccc;
+  }
+  .er meter {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+.profile {
+  gap: 10px;
+}
+.profile div:nth-child(2) {
+  min-width: 0;
+}
+.profile div:nth-child(2) :is(b, span) {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.profile div:nth-child(2) span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.er[aria-busy="true"] {
+  opacity: 0.8;
+}
+.er > .row:first-child {
+  justify-content: flex-start;
+}
+.er > .row:first-child small {
+  margin-left: auto;
+}
+.er .spot .row {
+  justify-content: flex-start;
+  gap: 22px;
+}
+.er .spot .row a {
+  font-size: 15px;
+}
+:root[data-theme="light"] .er a:not(.primary-btn):not(.spot a) {
+  color: #5932b5;
+}
+@media (max-width: 760px) {
+  .app-shell .sidebar.open {
+    z-index: 40;
+    overflow-y: auto;
+  }
+}

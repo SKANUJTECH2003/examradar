@@ -1,72 +1,51 @@
 # ExamRadar
 
-**Stop Guessing. Start Studying What Matters.**
-
-ExamRadar is a frontend-first university PYQ pattern analyzer and last-minute sprint planner. It combines browser-based document processing, historical pattern analytics, a question explorer, and a printable two-column revision studio.
-
-## Features
-
-- PDF text extraction with PDF.js
-- Image and scanned-PDF OCR with Tesseract.js
-- Heuristic question parsing and topic classification
-- Repetition detection, marks aggregation, unit weightage, and priority scores
-- Interactive topic charts and year/topic heatmaps
-- Searchable question explorer with bookmarks and detail drawers
-- Priority-based sprint scheduling and persistent focus timer
-- Two-column revision sheet preview and PDF export
-- Dark and light themes
-- Responsive landing, authentication, and workspace routes
-
-## Architecture
-
-- `src/pages` routes are composed in `src/App.tsx`
-- `src/services/documentProcessing.ts`: PDF.js, OCR, normalization, parsing
-- `src/services/analytics.ts`: repetition, topic, unit, and priority calculations
-- `src/services/scheduling.ts`: available-time-safe study session generation
-- `src/types`: shared question types
-- `src/App.css` and `src/index.css`: visual system and responsive layout
+Analyze previous-year questions by subject, map them to a syllabus, and make a revision plan. The initial release is a browser-first beta. This README supersedes the original prototype QA and demo notes.
 
 ## Run locally
 
-```bash
-npm install
+Use Node 22.19 or later in the Node 22 line.
+
+```sh
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Choose **Continue on this device** for a blank workspace. **Explore sample papers** uses separate data. Both are stored in IndexedDB in the current browser profile and origin. They are accessible to anyone using that browser profile. Clearing site data or changing origin can make your work unavailable. There is no automatic migration of the prototype's mixed localStorage records or synchronization of local papers to an account.
 
-## Demo login
+1. Rename the subject in Settings or create another with + Subject.
+2. In Syllabus enter one line per unit, such as `Unit I: Indexing, Transactions`. Review PDF, image or text imports and save.
+3. Add papers in PDF, PNG, JPEG or TXT format, or paste text. For multiple uploads, save or discard each draft. Verify the year, split questions, marks, topics and units. Save before navigating away.
+4. Check totals in Exam Intelligence. Bookmark questions and write notes in Revision Studio. Set the exam date and time budget in Sprint Planner. Use Reports → Print / Save PDF.
 
-Use **Continue as Demo Student**, or sign in with:
+## Deploy
 
-- Email: `demo@examradar.app`
-- Password: `Demo1234`
+For device mode run `npm ci` and `npm run build` locally without cloud variables and serve dist on a static host with SPA fallback. Vercel production requires a configured cloud project. Run `npm run build:cloud` to check the cloud configuration before deployment. The production build copies both language files from npm. Serve the whole output via HTTPS at the domain root. Keep the SPA rewrite in vercel.json. Test a direct refresh of /papers and a scanned PDF on the hosted origin.
 
-## Quality checks
+For Vercel production and cloud accounts:
 
-```bash
+1. Use a dedicated Supabase project. Apply [the schema](supabase/schema.sql) in its SQL editor. This creates one versioned JSON workspace per user and a private papers bucket. Review the delete-account function and storage policies before enabling public signup.
+2. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in hosting settings before building. Only use a public publishable key. Never put privileged keys in the frontend. For local development copy .env.example to .env.local.
+3. Set the Auth site URL to your HTTPS domain. Allow the exact /dashboard and /reset redirect URLs on that origin. Configure confirmation and recovery email delivery. For Google, set up the OAuth provider in Supabase, configure its callback in Google, and use the exact callback shown by Supabase. The login page checks the provider status at runtime. VITE_GOOGLE_AUTH=true optionally makes the cloud check require Google.
+4. Verify two separate test accounts on a staging project. Check registration, email confirmation, recovery, logout, private file reads, rejected cross-account access, conflicting tabs, deletion and fresh login. Confirm mail delivery, quotas, backups and error monitoring before opening signup. The local suite does not verify the hosted services.
+
+## Verification
+
+```sh
 npm run lint
-npm run test
+npm test
 npm run build
+npx playwright install chromium
+npm run e2e
 ```
 
-## Production deployment
+On Windows the suite uses installed Edge. On Linux it uses Chromium. The tests run against a temporary preview on port 4281. GitHub Actions runs the same checks without cloud credentials.
 
-Deploy this repository to Vercel. `vercel.json` rewrites every route to `index.html`, preserving React Router SPA routes.
+## Limits
 
-## Prototype limitations
-
-- Uploaded question analysis is browser-side; no FastAPI, NLP model, database, or cloud API is used.
-- PDF extraction quality varies by document structure.
-- OCR depends on image quality and installed browser resources.
-- Repetition matching is token/Jaccard based and is explicitly heuristic.
-- Priority scores are study-ranking heuristics, not predictions.
-- Sample PYQ data is illustrative and not a verified university dataset.
-
-## Verified screenshots
-
-Screenshots captured from the running application:
-
-- [Light dashboard](/public/screenshots/dashboard-light.png)
-- [Dark syllabus manager](/public/screenshots/syllabus-dark.png)
-- [Dark revision studio](/public/screenshots/revision-studio-dark.png)
+- Files up to 20 MB, PDFs up to 60 pages, 250,000 extracted characters per import, 2,000 saved questions per subject. Cloud JSON is limited to 8 MB per user. Attachments are separate. Browser quotas also apply.
+- OCR uses bundled English and Hindi data on the device. Force OCR for pages with poor text layers. Scans, math, diagrams, tables and multi-column pages require review. DOCX is unsupported.
+- Phrase matching fills blank topics. Save one unit per line. Missing marks contribute no weight. Repeat counts use similar word sets across different years. There is no guarantee a question will recur.
+- Plans rotate incomplete topics in priority order, with a 30-day horizon. The running focus timer stops on navigation. Reports are live views, not archived snapshots.
+- Concurrent updates are rejected on version conflict. Reload before retrying. File storage and metadata writes are separate operations. Reconcile orphaned objects if a deletion is interrupted.
+- Verify privacy disclosures, support contact, retention and institutional requirements before a public release.

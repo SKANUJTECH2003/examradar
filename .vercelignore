@@ -1,0 +1,13 @@
+.env*
+.git
+.github
+release
+test-results
+playwright-report
+dist
+node_modules
+supabase
+public/screenshots
+public/ocr
+docs
+*.md

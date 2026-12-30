@@ -1,3 +1,5 @@
+> Historical prototype notes for commit 68e157c. See [the current guide](README.md) for the beta.
+
 # ExamRadar Implementation Status
 
 ## Completed
