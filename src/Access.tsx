@@ -192,11 +192,12 @@ export function Access({
                   : "Resend verification email"}
               </button>
             )}
-            {!forgot && !reset && googleReady && (
+            {!forgot && !reset && (
               <button
                 type="button"
                 className="secondary-btn"
-                disabled={busy}
+                disabled={busy || !googleReady}
+                style={{ visibility: googleReady ? "visible" : "hidden" }}
                 onClick={() => submit(true)}
               >
                 Continue with Google
