@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Logo } from "./Layout";
 import { client } from "./services/storage";
+import { rememberSignup } from "./services/returnPage";
 export function Access({
   route,
   enter,
@@ -114,6 +115,8 @@ export function Access({
         if (result.error) throw result.error;
         if (result.data.session) enter(result.data.session.user.id);
         else {
+          if (signup && result.data.user?.id)
+            rememberSignup(result.data.user.id);
           setPendingAddress(email);
           setCooldown(60);
           setPassword("");

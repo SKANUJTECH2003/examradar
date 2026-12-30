@@ -8,24 +8,15 @@ import { Access } from "./Access";
 import { client, personal } from "./services/storage";
 import "./workspace.css";
 const Workspace = lazy(() => import("./Workspace"));
-const protectedPages = [
-  "/dashboard",
-  "/papers",
-  "/syllabus",
-  "/analyze",
-  "/analytics",
-  "/questions",
-  "/planner",
-  "/cheatsheet",
-  "/reports",
-  "/settings",
-  "/demo",
-  "/device",
-];
-function destination() {
-  const to = sessionStorage.getItem("er-next") || "";
-  return protectedPages.includes(to) ? to : "/dashboard";
-}
+import {
+  protectedPages,
+  destination,
+  restoreSignup,
+} from "./services/returnPage";
+// Capture the callback type before Supabase clears the URL fragment.
+let signupCallback =
+  location.pathname === "/dashboard" &&
+  new URLSearchParams(location.hash.slice(1)).get("type") === "signup";
 function LoginGate({ path }: { path: string }) {
   const go = useNavigate();
   useEffect(() => {
@@ -50,6 +41,16 @@ export default function App() {
     document.documentElement.dataset.theme =
       localStorage.getItem("er-paper-theme") || "light";
     const sub = client?.auth.onAuthStateChange((event, s) => {
+      if (
+        signupCallback &&
+        s &&
+        (event === "SIGNED_IN" || event === "INITIAL_SESSION")
+      ) {
+        signupCallback = false;
+        restoreSignup(s.user.id);
+        setMode("");
+        sessionStorage.removeItem("er-mode");
+      }
       setUser(s?.user.id || "");
       if (!s) {
         setMode("");
