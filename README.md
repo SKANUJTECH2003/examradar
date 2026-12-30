@@ -1,32 +1,35 @@
-![ExamRadar — Find patterns in past papers. Plan your next revision sprint.](docs/media/header.svg)
+# ExamRadar · Know what to study.
 
-[Open ExamRadar](https://examradar-one.vercel.app) · [Sign in for the demo](https://examradar-one.vercel.app/demo)
+Find recurring topics in past papers and plan your revision. ExamRadar groups questions by topic, compares marks across years and helps you decide what to revise next.
 
-# ExamRadar
+[**Open ExamRadar**](https://examradar-one.vercel.app/) · [Try the demo after sign-in](https://examradar-one.vercel.app/demo) · [Follow the walkthrough](DEMO_GUIDE.md)
 
-Analyze previous-year questions by subject, map them to a syllabus, and make a revision plan. The initial release is a browser-first beta. This README supersedes the original prototype QA and demo notes.
+[![ExamRadar home page with a study notebook and topic chart](docs/media/home.png)](https://examradar-one.vercel.app/)
 
-## Run locally
+## From past papers to a revision plan
 
-Use Node 22.19 or later in the Node 22 line.
+1. **Pick a tool** on the home page. Sign in with Google or a verified email and password to return to that tool.
+2. **Set up a subject** in Settings. In Syllabus Manager, enter one unit per line or import your syllabus.
+3. **Add past papers** in My Question Papers. Upload PDFs, photos or text, or paste questions. Review each draft for question boundaries, year, marks and topics before saving.
+4. **Compare years** in Exam Intelligence. Use Question Explorer to read the original wording and save questions for revision.
+5. **Plan a sprint** with your exam date and daily study time. Add notes in Revision Studio or print a PDF from Reports.
 
-```sh
-npm ci
-npm run dev
-```
+![Papers, extraction, analysis and revision](docs/media/flow.svg)
 
-On the live site, start at the home page and sign in to open any study tool. Demo and device workspaces are available under Settings after sign-in. In an offline build without Supabase, choose **Continue on this device** for a blank workspace. **Explore sample papers** uses separate data. Both are stored in IndexedDB in the current browser profile and origin. They are accessible to anyone using that browser profile. Clearing site data or changing origin can make your work unavailable. There is no automatic migration of the prototype's mixed localStorage records or synchronization of local papers to an account.
+## Inside the Algorithms demo
 
-1. Rename the subject in Settings or create another with + Subject.
-2. In Syllabus enter one line per unit, such as `Unit I: Indexing, Transactions`. Review PDF, image or text imports and save.
-3. Add papers in PDF, PNG, JPEG or TXT format, or paste text. For multiple uploads, save or discard each draft. Verify the year, split questions, marks, topics and units. Save before navigating away.
-4. Check totals in Exam Intelligence. Bookmark questions and write notes in Revision Studio. Set the exam date and time budget in Sprint Planner. Use Reports → Print / Save PDF.
+![Study overview using built-in demo data](docs/media/overview.png)
 
-## Sample workflow
+<details>
+<summary>Watch the six-screen tour or open individual screenshots</summary>
 
-![Prototype walkthrough](docs/media/walkthrough.gif)
+![Home, overview, past papers, analytics, question explorer and sprint planner](docs/media/walkthrough.gif)
 
-![Processing flow](docs/media/flow.svg)
+[Past papers](docs/media/papers.png) · [Exam Intelligence](docs/media/analytics.png) · [Question Explorer](docs/media/questions.png) · [Sprint Planner](docs/media/planner.png)
+
+</details>
+
+The built-in demo has **3 papers and 9 questions**. To reproduce the smaller example below, start with an empty subject.
 
 ## Try three sample papers
 
@@ -40,22 +43,22 @@ Download these original practice PDFs and keep their filenames unchanged. If Git
 | [DAA 2024](docs/samples/DAA-2024.pdf) | Merge sort example · 8 marks | Dijkstra · 7 marks |
 | [DAA 2025](docs/samples/DAA-2025.pdf) | Merge sort trace · 8 marks | Huffman tree · 6 marks |
 
-The parser extracts **six questions** from these files. All three merge sort questions fall under **Divide & Conquer**. The first two use identical wording and match across two years. The 2025 version asks for a trace and matches only itself. These results refer to this sample alone. Built-in demo data and previous uploads can change the dashboard totals.
+The parser extracts **six questions worth 42 marks** from these files. All three merge sort questions fall under **Divide & Conquer**. The first two use identical wording and match across two years. The 2025 version asks for a trace and matches only itself. These results refer to this sample alone. Built-in demo data and previous uploads can change the dashboard totals.
 
-## Prototype screenshots
+## Where your work is saved
 
-**Overview** · Compare study priorities and see the distribution of marks.
+Cloud workspaces use Supabase. After signing in, open Settings to switch to sample data or a separate device workspace. Local work stays in this browser profile and does not sync to your account. Anyone using the profile can open it. Clearing site data can erase it.
 
-![Light dashboard with sample analytics](public/screenshots/dashboard-light.png)
+## Run locally
 
-<details>
-<summary>View the syllabus manager and printable revision studio</summary>
+Use Node 22.19 or later in the Node 22 line.
 
-![Syllabus manager in dark mode](public/screenshots/syllabus-dark.png)
+```sh
+npm ci
+npm run dev
+```
 
-![Revision studio in dark mode](public/screenshots/revision-studio-dark.png)
-
-</details>
+Without Supabase settings, choose **Continue on this device** or **Explore sample papers** in the local build. With cloud settings, sign in first.
 
 ## Deploy
 
@@ -92,7 +95,7 @@ On Windows the suite uses installed Edge. On Linux it uses Chromium. The tests r
 ## Feedback and service checks
 
 - [Traffic](https://vercel.com/skanujtech2003s-projects/examradar/analytics) shows estimated visitors, views and routes on the production hostname. Page views include self-tests. Do Not Track, offline clients and content blockers can reduce counts.
-- [Feedback inbox](https://supabase.com/dashboard/project/wfygbmmqnajbzdqfllwi/editor/17692) requires project access. Sort created_at newest first, filter resolved to false, and mark reviewed items resolved. Bug, Idea and Other are submissions. Blank messages are automatic categories, capped once per page/category per app load. Failed login attempts include incorrect credentials. Treat reports as unverified. Do not publish private messages in GitHub issues.
+- The Supabase feedback inbox requires project access. Sort created_at newest first, filter resolved to false, and mark reviewed items resolved. Bug, Idea and Other are submissions. Blank messages are automatic categories, capped once per page/category per app load. Failed login attempts include incorrect credentials. Treat reports as unverified. Do not publish private messages in GitHub issues.
 - For a fresh Supabase deployment apply supabase/feedback.sql once. No client role can read the inbox. Each hour the database accepts up to 100 manual and 100 automatic entries separately. Accepted writes clear entries older than 60 days.
 - [Scheduled service checks](https://github.com/SKANUJTECH2003/examradar/actions/workflows/health.yml) run twice per hour with retries. They check the HTML, JavaScript, provider settings, anonymous access denial and feedback validation without creating data. They do not sign in, send email or test real user sessions. GitHub Actions notifications depend on personal settings. Check the schedule after long periods without repository activity.
 - To reproduce locally run node --env-file=.env.local scripts/health.mjs. GitHub Actions uses the same two public Supabase settings as repository variables. No privileged key is needed.
