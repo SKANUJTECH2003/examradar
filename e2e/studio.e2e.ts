@@ -3,9 +3,10 @@ test.skip(!process.env.EXAMRADAR_CLOUD_TEST, "Requires cloud build");
 test("Paper Studio starts public and gates study routes including stale local sessions", async ({
   page,
 }, info) => {
-  await page.route("**/auth/v1/settings", (r) =>
-    r.fulfill({ json: { external: { google: true } } }),
-  );
+  if (!process.env.EXAMRADAR_TEST_URL)
+    await page.route("**/auth/v1/settings", (r) =>
+      r.fulfill({ json: { external: { google: true } } }),
+    );
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Know what",
@@ -32,7 +33,7 @@ test("Paper Studio starts public and gates study routes including stale local se
     "dashboard",
   ]) {
     await page.evaluate(() => sessionStorage.setItem("er-mode", "demo"));
-    await page.goto("/" + path);
+    await page.goto("/" + path, { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.locator(".workspace")).toHaveCount(0);
   }
