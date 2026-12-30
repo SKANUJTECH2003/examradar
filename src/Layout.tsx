@@ -24,7 +24,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="brand">
       <div className="brand-mark">
-        <Radar size={compact ? 20 : 22} strokeWidth={2.2} />
+        <Radar size={compact ? 26 : 35} strokeWidth={1.15} />
         <span />
       </div>
       {!compact && (
@@ -38,11 +38,11 @@ export function Logo({ compact = false }: { compact?: boolean }) {
 
 export function ThemeButton() {
   const [dark, setDark] = useState(
-    () => localStorage.getItem("examradar-theme") !== "light",
+    () => localStorage.getItem("er-paper-theme") === "dark",
   );
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    localStorage.setItem("examradar-theme", dark ? "dark" : "light");
+    localStorage.setItem("er-paper-theme", dark ? "dark" : "light");
   }, [dark]);
   return (
     <button

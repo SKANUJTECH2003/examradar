@@ -8,6 +8,36 @@ import { Access } from "./Access";
 import { client, personal } from "./services/storage";
 import "./workspace.css";
 const Workspace = lazy(() => import("./Workspace"));
+const protectedPages = [
+  "/dashboard",
+  "/papers",
+  "/syllabus",
+  "/analyze",
+  "/analytics",
+  "/questions",
+  "/planner",
+  "/cheatsheet",
+  "/reports",
+  "/settings",
+  "/demo",
+  "/device",
+];
+function destination() {
+  const to = sessionStorage.getItem("er-next") || "";
+  return protectedPages.includes(to) ? to : "/dashboard";
+}
+function LoginGate({ path }: { path: string }) {
+  const go = useNavigate();
+  useEffect(() => {
+    sessionStorage.removeItem("er-mode");
+    sessionStorage.setItem(
+      "er-next",
+      protectedPages.includes(path) ? path : "/dashboard",
+    );
+    go("/login", { replace: true });
+  }, [go, path]);
+  return null;
+}
 export default function App() {
   const { pathname: path } = useLocation();
   const go = useNavigate();
@@ -18,9 +48,14 @@ export default function App() {
   });
   useEffect(() => {
     document.documentElement.dataset.theme =
-      localStorage.getItem("examradar-theme") || "dark";
+      localStorage.getItem("er-paper-theme") || "light";
     const sub = client?.auth.onAuthStateChange((event, s) => {
       setUser(s?.user.id || "");
+      if (!s) {
+        setMode("");
+        sessionStorage.removeItem("er-mode");
+      }
+      if (event === "PASSWORD_RECOVERY") sessionStorage.removeItem("er-next");
       if (event === "PASSWORD_RECOVERY") go("/reset");
       if (
         event === "PASSWORD_RECOVERY" ||
@@ -32,20 +67,32 @@ export default function App() {
     });
     return () => sub?.data.subscription.unsubscribe();
   }, [go]);
-  const id = mode || user;
+  const id = client && !user ? user : mode || user;
   function enter(next: string) {
     const m = personal(next) ? "" : next;
     setMode(m);
     sessionStorage.setItem("er-mode", m);
     if (personal(next)) setUser(next);
-    go("/dashboard", { replace: true });
+    if (!client || path === "/reset") go("/dashboard", { replace: true });
   }
   useEffect(() => {
-    if (path === "/demo") {
-      sessionStorage.setItem("er-mode", "demo");
+    if (path === "/") sessionStorage.removeItem("er-next");
+    if (client && !user) return;
+    if (path === "/demo" || path === "/device") {
+      sessionStorage.removeItem("er-next");
+      const selected = path === "/demo" ? "demo" : "local";
+      sessionStorage.setItem("er-mode", selected);
       location.replace("/dashboard");
+    } else if (
+      user &&
+      path === "/dashboard" &&
+      sessionStorage.getItem("er-next")
+    ) {
+      const target = destination();
+      sessionStorage.removeItem("er-next");
+      if (target !== path) go(target, { replace: true });
     }
-  }, [path, go]);
+  }, [path, go, user]);
   async function leave() {
     if (!mode && user && client) {
       const { error } = await client.auth.signOut({ scope: "local" });
@@ -57,7 +104,9 @@ export default function App() {
     sessionStorage.removeItem("er-mode");
     setMode("");
     if (!mode) setUser("");
-    go(mode && user ? "/dashboard" : "/login", { replace: true });
+    go(mode && user ? "/dashboard" : client ? "/" : "/login", {
+      replace: true,
+    });
   }
   useEffect(() => {
     const handler = () => fault("Browser error");
@@ -94,7 +143,7 @@ export default function App() {
         )}
       {path === "/" ? (
         <Suspense fallback={wait}>
-          <Landing />
+          <Landing signedIn={!!user} cloud={!!client} />
         </Suspense>
       ) : path === "/privacy" ? (
         <main className="er access">
@@ -125,11 +174,21 @@ export default function App() {
           </article>
         </main>
       ) : ["/login", "/signup", "/forgot", "/reset"].includes(path) ? (
-        <Access key={path} route={path} enter={enter} />
-      ) : id === null || path === "/demo" ? (
+        user && (path === "/login" || path === "/signup") ? (
+          <Navigate to="/dashboard" replace />
+        ) : (
+          <Access key={path} route={path} enter={enter} />
+        )
+      ) : id === null ||
+        (user && path === "/dashboard" && destination() !== "/dashboard") ||
+        (!client && ["/demo", "/device"].includes(path)) ? (
         wait
       ) : !id ? (
-        <Navigate to="/login" replace />
+        <LoginGate path={path} />
+      ) : path === "/demo" || path === "/device" ? (
+        wait
+      ) : !protectedPages.includes(path) ? (
+        <Navigate to="/dashboard" replace />
       ) : (
         <Suspense fallback={wait}>
           <Workspace key={id} id={id} leave={leave} />

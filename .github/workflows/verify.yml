@@ -18,3 +18,11 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - name: Check the signed-out experience and post-login routing
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
+          EXAMRADAR_CLOUD_TEST: "1"
+        run: |
+          npm run build:cloud
+          npm run e2e -- --grep "Paper Studio|sign in returns|Google availability|feedback preserves"

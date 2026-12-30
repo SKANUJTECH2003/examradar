@@ -1,6 +1,6 @@
 ![ExamRadar — Find patterns in past papers. Plan your next revision sprint.](docs/media/header.svg)
 
-[Open ExamRadar](https://examradar-one.vercel.app) · [Try the demo](https://examradar-one.vercel.app/demo)
+[Open ExamRadar](https://examradar-one.vercel.app) · [Sign in for the demo](https://examradar-one.vercel.app/demo)
 
 # ExamRadar
 
@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Choose **Continue on this device** for a blank workspace. **Explore sample papers** uses separate data. Both are stored in IndexedDB in the current browser profile and origin. They are accessible to anyone using that browser profile. Clearing site data or changing origin can make your work unavailable. There is no automatic migration of the prototype's mixed localStorage records or synchronization of local papers to an account.
+On the live site, start at the home page and sign in to open any study tool. Demo and device workspaces are available under Settings after sign-in. In an offline build without Supabase, choose **Continue on this device** for a blank workspace. **Explore sample papers** uses separate data. Both are stored in IndexedDB in the current browser profile and origin. They are accessible to anyone using that browser profile. Clearing site data or changing origin can make your work unavailable. There is no automatic migration of the prototype's mixed localStorage records or synchronization of local papers to an account.
 
 1. Rename the subject in Settings or create another with + Subject.
 2. In Syllabus enter one line per unit, such as `Unit I: Indexing, Transactions`. Review PDF, image or text imports and save.

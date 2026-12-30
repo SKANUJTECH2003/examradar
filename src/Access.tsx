@@ -128,7 +128,7 @@ export function Access({
     }
   }
   return (
-    <main className="er access">
+    <main className="er access paper-login">
       <section className="box stack">
         <Link to="/">
           <Logo />
@@ -207,16 +207,22 @@ export function Access({
             </div>
           </form>
         )}
-        <p>
-          Local mode saves papers and progress in this browser. Anyone with this
-          browser profile can open them. Clearing site data removes them.
-        </p>
-        <button className="primary-btn" onClick={() => enter("local")}>
-          Continue on this device
-        </button>
-        <button className="secondary-btn" onClick={() => enter("demo")}>
-          Explore sample papers
-        </button>
+        {!client && (
+          <>
+            {" "}
+            <p>
+              Local mode saves papers and progress in this browser. Anyone with
+              this browser profile can open them. Clearing site data removes
+              them.
+            </p>
+            <button className="primary-btn" onClick={() => enter("local")}>
+              Continue on this device
+            </button>
+            <button className="secondary-btn" onClick={() => enter("demo")}>
+              Explore sample papers
+            </button>
+          </>
+        )}
         <Feedback />
         <Link to="/privacy">Privacy & terms</Link>
       </section>

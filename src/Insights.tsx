@@ -33,6 +33,10 @@ export function Insights({
   const revision = path === "/cheatsheet";
   const explorer = path === "/questions";
   const home = path === "/dashboard";
+  const completed = ranked.filter((t) => c.done.includes(t.topic)).length;
+  const percent = ranked.length
+    ? Math.round((completed / ranked.length) * 100)
+    : 0;
   const title = home
     ? "Study overview"
     : report
@@ -68,6 +72,11 @@ export function Insights({
           </small>
           <h1>{title}</h1>
         </div>
+        {home && (
+          <Link className="primary-btn no-print" to="/papers">
+            Upload paper <ArrowUpRight size={16} />
+          </Link>
+        )}
         {!!rows.length && <Print />}
       </header>
       {!rows.length ? (
@@ -91,6 +100,65 @@ export function Insights({
         <>
           {!revision && !explorer && (
             <>
+              <div className="tiles">
+                {[
+                  ["Papers", c.papers.length],
+                  ["Questions", rows.length],
+                  ["Topics", ranked.length],
+                  ["Repeated records", repeated.length],
+                  ["Known marks", marks],
+                ].map(([label, value]) => (
+                  <div className="box" key={label}>
+                    <small>{label}</small>
+                    <h2>{value}</h2>
+                  </div>
+                ))}
+              </div>
+              {home && !!ranked.length && (
+                <div className="duo overview-charts">
+                  <section className="box stack">
+                    <h2>Topic weightage</h2>
+                    {[...ranked]
+                      .sort((a, b) => b.marks - a.marks)
+                      .slice(0, 4)
+                      .map((t) => {
+                        const share = marks
+                          ? Math.round((t.marks / marks) * 100)
+                          : 0;
+                        return (
+                          <div className="paper-bar" key={t.topic}>
+                            <span>{t.topic}</span>
+                            <i>
+                              <b style={{ width: share + "%" }} />
+                            </i>
+                            <span>{share}%</span>
+                          </div>
+                        );
+                      })}
+                    <small>Share of recorded marks</small>
+                  </section>
+                  <section className="box stack">
+                    <h2>Revision progress</h2>
+                    <div className="progress-wrap">
+                      <div
+                        className="progress-ring"
+                        style={{
+                          background:
+                            "conic-gradient(var(--green) " +
+                            percent +
+                            "%,var(--border) 0)",
+                        }}
+                      >
+                        <b>{percent}%</b>
+                      </div>
+                      <div>
+                        <p>{completed} revised</p>
+                        <p>{ranked.length - completed} to revise</p>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              )}
               {home && (
                 <section className="spot stack">
                   <small>START HERE · HIGHEST PRIORITY</small>
@@ -117,19 +185,6 @@ export function Insights({
                   </div>
                 </section>
               )}
-              <div className="tiles">
-                {[
-                  ["Papers", c.papers.length],
-                  ["Questions", rows.length],
-                  ["Repeated records", repeated.length],
-                  ["Known marks", marks],
-                ].map(([label, value]) => (
-                  <div className="box" key={label}>
-                    <small>{label}</small>
-                    <h2>{value}</h2>
-                  </div>
-                ))}
-              </div>
               {unknown > 0 && (
                 <Link to="/papers">
                   {unknown} questions have missing marks, unit or topic. Review

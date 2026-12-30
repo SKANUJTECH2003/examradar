@@ -199,6 +199,19 @@ export default function Workspace({
               ))}
               <button className="primary-btn">Save changes</button>
             </form>
+            {personal(id) && (
+              <div className="stack">
+                <h2>Other workspaces</h2>
+                <small>
+                  These stay on this browser and are shared on this device. Exit
+                  to return to your cloud papers.
+                </small>
+                <div className="row">
+                  <Link to="/device">Continue on this device</Link>
+                  <Link to="/demo">Explore sample papers</Link>
+                </div>
+              </div>
+            )}
             <Link to="/privacy">Privacy & terms</Link>
             <a
               href="https://github.com/SKANUJTECH2003/examradar/issues"
