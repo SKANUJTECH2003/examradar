@@ -1,0 +1,72 @@
+.feedback-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  border: 0;
+  background: none;
+  padding: 8px;
+  font-size: 14px;
+}
+.feedback-panel {
+  width: min(440px, 92vw);
+  max-height: 90dvh;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+}
+.feedback-panel::backdrop {
+  background: #05091bbb;
+  backdrop-filter: blur(4px);
+}
+.feedback-panel form,
+.feedback-panel label {
+  display: grid;
+  gap: 16px;
+}
+.feedback-panel label {
+  gap: 6px;
+  font-size: 14px;
+}
+.feedback-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.feedback-panel h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.feedback-panel header button {
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  padding: 8px;
+}
+.feedback-panel small {
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.feedback-panel textarea,
+.feedback-panel select {
+  width: 100%;
+  padding: 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 16px;
+}
+.feedback-panel :focus-visible {
+  outline: 2px solid #9275ff;
+  outline-offset: 2px;
+}
+@media print {
+  .feedback-panel,
+  .feedback-open {
+    display: none !important;
+  }
+}

@@ -88,3 +88,11 @@ On Windows the suite uses installed Edge. On Linux it uses Chromium. The tests r
 - Plans rotate incomplete topics in priority order, with a 30-day horizon. The running focus timer stops on navigation. Reports are live views, not archived snapshots.
 - Concurrent updates are rejected on version conflict. Reload before retrying. File storage and metadata writes are separate operations. Reconcile orphaned objects if a deletion is interrupted.
 - Verify privacy disclosures, support contact, retention and institutional requirements before a public release.
+
+## Feedback and service checks
+
+- [Traffic](https://vercel.com/skanujtech2003s-projects/examradar/analytics) shows estimated visitors, views and routes on the production hostname. Page views include self-tests. Do Not Track, offline clients and content blockers can reduce counts.
+- [Feedback inbox](https://supabase.com/dashboard/project/wfygbmmqnajbzdqfllwi/editor/17692) requires project access. Sort created_at newest first, filter resolved to false, and mark reviewed items resolved. Bug, Idea and Other are submissions. Blank messages are automatic categories, capped once per page/category per app load. Failed login attempts include incorrect credentials. Treat reports as unverified. Do not publish private messages in GitHub issues.
+- For a fresh Supabase deployment apply supabase/feedback.sql once. No client role can read the inbox. Each hour the database accepts up to 100 manual and 100 automatic entries separately. Accepted writes clear entries older than 60 days.
+- [Scheduled service checks](https://github.com/SKANUJTECH2003/examradar/actions/workflows/health.yml) run twice per hour with retries. They check the HTML, JavaScript, provider settings, anonymous access denial and feedback validation without creating data. They do not sign in, send email or test real user sessions. GitHub Actions notifications depend on personal settings. Check the schedule after long periods without repository activity.
+- To reproduce locally run node --env-file=.env.local scripts/health.mjs. GitHub Actions uses the same two public Supabase settings as repository variables. No privileged key is needed.

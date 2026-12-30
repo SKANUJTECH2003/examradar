@@ -1,3 +1,4 @@
+import { fault } from "./services/monitor";
 import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -48,6 +49,7 @@ function Upload({
                   );
                 receive(text, file);
               } catch (e) {
+                fault("Import error");
                 toast.error(file.name + " · " + (e as Error).message);
               } finally {
                 set("");
@@ -198,6 +200,7 @@ export function Library({ id, c, update }: Props) {
         toast.success("Paper saved");
       } else if (source && paper.file) await original(id, paper.file, "remove");
     } catch (e) {
+      fault("Save error");
       toast.error((e as Error).message);
     } finally {
       working(false);

@@ -1,3 +1,5 @@
+import { fault } from "./services/monitor";
+import { Feedback } from "./Feedback";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -40,7 +42,10 @@ export default function Workspace({
       .then((r) => {
         if (active) setRecord(r);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => {
+        fault("Load error");
+        setError(e.message);
+      });
     return () => {
       active = false;
     };
@@ -75,6 +80,7 @@ export default function Workspace({
       setRecord({ data, version: record.version + 1 });
       return true;
     } catch (e) {
+      fault("Save error");
       toast.error((e as Error).message);
       return false;
     } finally {
@@ -148,6 +154,7 @@ export default function Workspace({
                   ? "Cloud workspace"
                   : "Saved in this browser"}
           </small>
+          <Feedback />
           <button onClick={leave}>{personal(id) ? "Sign out" : "Exit"}</button>
         </div>
         {path === "/settings" ? (

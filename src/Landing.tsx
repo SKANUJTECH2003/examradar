@@ -1,3 +1,4 @@
+import { Feedback } from "./Feedback";
 import {
   Activity,
   ArrowRight,
@@ -224,12 +225,10 @@ export default function Landing() {
               <ResponsiveContainer width="100%" height={180}>
                 <BarChart
                   layout="vertical"
-                  data={topicNames
-                    .slice(0, 5)
-                    .map((v, i) => ({
-                      name: v,
-                      value: [28, 24, 21, 18, 16][i],
-                    }))}
+                  data={topicNames.slice(0, 5).map((v, i) => ({
+                    name: v,
+                    value: [28, 24, 21, 18, 16][i],
+                  }))}
                   margin={{ left: 12, right: 10 }}
                 >
                   <XAxis type="number" hide />
@@ -530,6 +529,7 @@ export default function Landing() {
           <button onClick={() => navigate("/demo")}>Demo workspace</button>
         </div>
         <div className="footer-note">
+          <Feedback />
           <span>© 2026 ExamRadar</span>
           <small>Historical trends · Illustrative previews</small>
         </div>

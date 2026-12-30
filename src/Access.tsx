@@ -1,3 +1,5 @@
+import { fault } from "./services/monitor";
+import { Feedback } from "./Feedback";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -69,6 +71,7 @@ export function Access({
       );
       setCooldown(60);
     } catch (e) {
+      fault("Login error");
       toast.error((e as Error).message);
     } finally {
       setBusy(false);
@@ -118,6 +121,7 @@ export function Access({
         }
       }
     } catch (e) {
+      fault("Login error");
       toast.error((e as Error).message);
     } finally {
       setBusy(false);
@@ -213,6 +217,7 @@ export function Access({
         <button className="secondary-btn" onClick={() => enter("demo")}>
           Explore sample papers
         </button>
+        <Feedback />
         <Link to="/privacy">Privacy & terms</Link>
       </section>
     </main>
