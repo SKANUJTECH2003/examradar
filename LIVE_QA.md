@@ -1,4 +1,4 @@
-# ExamRadar release verification
+# Earlier deployment verification
 
 [Public site](https://examradar-one.vercel.app) · Vercel deployment dpl_3Qj7Xxqf1Vy9XJQaj8CAXvWiDdg8
 
@@ -21,6 +21,10 @@ $env:EXAMRADAR_CLOUD_TEST='1'
 npm.cmd run e2e -- --fully-parallel --workers=3 --timeout=100000
 ```
 
-## Remaining release checks
+## Follow-up release checks
 
-Test real institution papers including low-quality Hindi scans, equations, multi-column layouts and optional sections. Review extracted rows before saving. Previously saved rows retain their original marks. Check authenticated uploads and sync across physical phones and desktops. No load or Safari test was performed. Reconcile local source with origin/main before the next Git-triggered deployment.
+20 unit tests passed, including the full 2,000-question limit over ten years. The local cloud build passed 14 Playwright tests in WebKit on Windows. These include all three repository PDFs and the [MIT 6.006 Spring 2020 final](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/e03194e510866d81da1071da884876e3_MIT6_006S20_final.pdf). To run that optional test set EXAMRADAR_MIT_PDF to a local copy of the paper. For WebKit install the Playwright webkit browser, set EXAMRADAR_WEBKIT=1 and exclude the Chromium-only printable report test with --grep-invert "printable report".
+
+The MIT fixture produced ten main questions with all ten expected scores totaling 180 points. This checks segmentation and marks, not exact mathematical notation. Review OCR, diagrams, equations and optional sections manually.
+
+Two independent authenticated production clients verified private PDF round-trip, workspace updates and stale-write rejection. The live browser displayed the change after refresh. This is optimistic concurrency, not real-time collaborative editing. Physical device coverage and high traffic capacity remain unmeasured.

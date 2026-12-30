@@ -52,8 +52,15 @@ export async function original(
   if (!path.startsWith(id + "/")) throw Error("Invalid document path");
   if (!personal(id)) {
     if (action === "remove") return del(path);
-    if (action === "read") return get<File>(path);
-    return set(path, action);
+    if (action === "read") {
+      const saved = await get<Blob | { bytes: ArrayBuffer; type: string }>(
+        path,
+      );
+      if (!saved || saved instanceof Blob) return saved;
+      return new Blob([saved.bytes], { type: saved.type });
+    }
+    // Some WebKit storage contexts reject File objects in IndexedDB.
+    return set(path, { bytes: await action.arrayBuffer(), type: action.type });
   }
   const bucket = client!.storage.from("papers");
   if (action === "read") {

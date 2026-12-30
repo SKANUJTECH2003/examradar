@@ -13,6 +13,9 @@ test("real paper to revision, persistence, deletion and demo isolation", async (
   await page.getByText("Save syllabus & match questions").click();
   await expect(page.getByText("Saved 2 topics")).toBeVisible();
   await page.getByText("Continue to papers", { exact: false }).click();
+  await expect(
+    page.getByRole("heading", { name: "Question papers", exact: true }),
+  ).toBeVisible();
   const pdf = new jsPDF();
   pdf.text(
     ["Q1. Explain indexing [5]", "Q2. Explain transactions [10]"],

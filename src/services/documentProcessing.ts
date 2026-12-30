@@ -67,7 +67,22 @@ export async function extract(
         }
         page.cleanup();
       }
-      return pages.join("\n");
+      const headers = pages.map((page, i) => {
+        const first = page.split("\n", 1)[0].trim().replace(/\s+/g, " ");
+        return first.startsWith(i + 1 + " ") &&
+          /\b(?:exam|final|midterm|name)\b/i.test(first)
+          ? first.slice(first.indexOf(" ") + 1)
+          : "";
+      });
+      return pages
+        .map((page, i) =>
+          headers[i] &&
+          headers.filter((h) => h === headers[i]).length >= 3 &&
+          page.includes("\n")
+            ? page.slice(page.indexOf("\n") + 1)
+            : page,
+        )
+        .join("\n");
     } finally {
       await task.destroy();
     }

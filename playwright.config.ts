@@ -6,7 +6,11 @@ export default defineConfig({
   timeout: 60000,
   use: {
     baseURL: process.env.EXAMRADAR_TEST_URL || "http://127.0.0.1:4281",
-    channel: process.platform === "win32" ? "msedge" : undefined,
+    browserName: process.env.EXAMRADAR_WEBKIT ? "webkit" : "chromium",
+    channel:
+      !process.env.EXAMRADAR_WEBKIT && process.platform === "win32"
+        ? "msedge"
+        : undefined,
   },
   webServer: process.env.EXAMRADAR_TEST_URL
     ? undefined

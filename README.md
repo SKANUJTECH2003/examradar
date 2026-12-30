@@ -1,3 +1,7 @@
+![ExamRadar — Find patterns in past papers. Plan your next revision sprint.](docs/media/header.svg)
+
+[Open ExamRadar](https://examradar-one.vercel.app) · [Try the demo](https://examradar-one.vercel.app/demo)
+
 # ExamRadar
 
 Analyze previous-year questions by subject, map them to a syllabus, and make a revision plan. The initial release is a browser-first beta. This README supersedes the original prototype QA and demo notes.
@@ -17,6 +21,41 @@ Choose **Continue on this device** for a blank workspace. **Explore sample paper
 2. In Syllabus enter one line per unit, such as `Unit I: Indexing, Transactions`. Review PDF, image or text imports and save.
 3. Add papers in PDF, PNG, JPEG or TXT format, or paste text. For multiple uploads, save or discard each draft. Verify the year, split questions, marks, topics and units. Save before navigating away.
 4. Check totals in Exam Intelligence. Bookmark questions and write notes in Revision Studio. Set the exam date and time budget in Sprint Planner. Use Reports → Print / Save PDF.
+
+## Sample workflow
+
+![Prototype walkthrough](docs/media/walkthrough.gif)
+
+![Processing flow](docs/media/flow.svg)
+
+## Try three sample papers
+
+**Merge sort appears in three years. Does that mean the same question appeared three times?**
+
+Download these original practice PDFs and keep their filenames unchanged. If GitHub opens a document preview, use the download button. Set the syllabus to **Unit I: Merge sort, Binary search, Dijkstra, Huffman tree**. In the same blank workspace, import all three under **My Question Papers**.
+
+| Synthetic paper | First question | Second question |
+| --- | --- | --- |
+| [DAA 2023](docs/samples/DAA-2023.pdf) | Merge sort example · 8 marks | Binary search · 5 marks |
+| [DAA 2024](docs/samples/DAA-2024.pdf) | Merge sort example · 8 marks | Dijkstra · 7 marks |
+| [DAA 2025](docs/samples/DAA-2025.pdf) | Merge sort trace · 8 marks | Huffman tree · 6 marks |
+
+The parser extracts **six questions** from these files. All three merge sort questions fall under **Divide & Conquer**. The first two use identical wording and match across two years. The 2025 version asks for a trace and matches only itself. These results refer to this sample alone. Built-in demo data and previous uploads can change the dashboard totals.
+
+## Prototype screenshots
+
+**Overview** · Compare study priorities and see the distribution of marks.
+
+![Light dashboard with sample analytics](public/screenshots/dashboard-light.png)
+
+<details>
+<summary>View the syllabus manager and printable revision studio</summary>
+
+![Syllabus manager in dark mode](public/screenshots/syllabus-dark.png)
+
+![Revision studio in dark mode](public/screenshots/revision-studio-dark.png)
+
+</details>
 
 ## Deploy
 

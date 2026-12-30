@@ -86,3 +86,32 @@ it("reads Hindi numbers and ignores page footers", () => {
   );
   expect(rows.map((r) => r.marks)).toEqual([8, 4]);
 });
+it("handles the full 2000-question limit across ten years", () => {
+  const c = initial().courses[0];
+  c.papers = Array.from({ length: 10 }, (_, i) => ({
+    id: String(i),
+    year: 2015 + i,
+    name: String(i),
+    rows: parse(
+      Array.from(
+        { length: 200 },
+        (_, j) =>
+          "Q" + (j + 1) + ". Describe sorting algorithm case " + j + " [5]",
+      ).join("\n"),
+      "I: Sorting",
+    ),
+  }));
+  const t = performance.now();
+  const result = analyze(c);
+  console.log("2000 questions in ms", Math.round(performance.now() - t));
+  expect(result.marks).toBe(10000);
+  expect(result.rows.every((r) => r.repeated === 10)).toBe(true);
+}, 15000);
+it("keeps subparts under the parent problem and excludes scratch pages", () => {
+  const rows = parse(
+    "Instructions\nProblem 1. [10 points] Graphs\n1. Find a path [4 points]\n2. Prove correctness [6 points]\nProblem 2. [8 points] Trees\nSCRATCH PAPER 1. Extra space",
+    "",
+  );
+  expect(rows.map((r) => r.marks)).toEqual([10, 8]);
+  expect(rows[1].text).toBe("Trees");
+});

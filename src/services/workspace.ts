@@ -80,8 +80,13 @@ function findTopic(text: string, candidates: ReturnType<typeof topics>) {
 }
 export function parse(text: string, syllabus: string): Entry[] {
   const candidates = topics(syllabus);
-  const numbered =
-    /^\s*(?:(?:q(?:uestion)?|प्रश्न)\s*\.?\s*\d{1,3}\s*[.):-]?|\d{1,3}[.)]\s+)/i;
+  const formal =
+    /^\s*problem\s+\d{1,3}[.):]\s*\[\s*\d+\s*(?:points?|marks?)\s*\]/im.test(
+      text,
+    );
+  const numbered = formal
+    ? /^\s*problem\s+\d{1,3}[.):]\s*/i
+    : /^\s*(?:(?:q(?:uestion)?|प्रश्न)\s*\.?\s*\d{1,3}\s*[.):-]?|\d{1,3}[.)]\s+)/i;
   const lines = text
     .replace(/\r\n?/g, "\n")
     .replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x966))
@@ -95,20 +100,27 @@ export function parse(text: string, syllabus: string): Entry[] {
       /^\s*(?:page|पृष्ठ)\s*\d+\s*(?:(?:of|\/)\s*\d+)?\s*$/i.test(line)
     )
       continue;
+    if (formal && /^\s*scratch paper\s+\d/i.test(line)) break;
     if (start < 0 || numbered.test(line))
       groups.push(line.replace(numbered, "").trim());
     else groups[groups.length - 1] += " " + line.trim();
   }
   return groups
     .map((value) => {
-      const suffix = value.match(
-        /\s*(?:[[(]\s*(\d{1,3})\s*(?:marks?|m|अंक)?\s*[\])]|(\d{1,3})\s*(?:marks?|m|अंक))\s*$/i,
+      const prefix = value.match(
+        /^\[\s*(\d{1,3})\s*(?:points?|marks?|अंक)\s*\]\s*/i,
       );
+      if (prefix) value = value.slice(prefix[0].length);
+      const suffix = prefix
+        ? null
+        : value.match(
+            /\s*(?:[[(]\s*(\d{1,3})\s*(?:marks?|points?|m|अंक)?\s*[\])]|(\d{1,3})\s*(?:marks?|points?|m|अंक))\s*$/i,
+          );
       const text = value.slice(0, suffix?.index ?? value.length).trim();
       return {
         id: uid(),
         text,
-        marks: Number(suffix?.[1] || suffix?.[2] || 0),
+        marks: Number(prefix?.[1] || suffix?.[1] || suffix?.[2] || 0),
         ...findTopic(text, candidates),
       };
     })
